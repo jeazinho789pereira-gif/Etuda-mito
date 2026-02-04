@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estuda-Mito 5º Ano</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0f0f0f; color: white; text-align: center; padding: 20px; }
+        .container { max-width: 500px; margin: auto; background: #1e1e1e; padding: 20px; border-radius: 20px; border: 2px solid #00ff00; box-shadow: 0 0 20px #00ff0044; }
+        h1 { color: #00ff00; font-size: 28px; text-transform: uppercase; letter-spacing: 2px; }
+        .btn { background: #2a2a2a; color: white; border: 1px solid #00ff00; padding: 15px; margin: 8px; border-radius: 12px; width: 90%; cursor: pointer; font-size: 16px; transition: 0.2s; }
+        .btn:hover { background: #00ff00; color: black; font-weight: bold; transform: scale(1.02); }
+        .hidden { display: none; }
+        #placar { font-size: 22px; color: #ffff00; font-weight: bold; margin-bottom: 15px; }
+        .voltar { background: none; color: #888; border: none; cursor: pointer; margin-top: 20px; text-decoration: underline; }
+    </style/ {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #0f0f0f;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 10000;
+}
+
+.progress-bar {
+    width: 70%;
+    height: 10px;
+    background: #333;
+    border-radius: 5px;
+    margin-top: 20px;
+    overflow: hidden;
+    border: 1px solid #00ff00;
+}
+
+.progress-fill {
+    width: 0%;
+    height: 100%;
+    background: #00ff00;
+    box-shadow: 0 0 10px #00ff00;
+    transition: width 0.1s; /* Para a animação ficar suave */
+}
+>
+</head>
+<body<div id="loading-screen">
+    <h2 style="color: #00ff00; letter-spacing: 5px;">CARREGANDO...</h2>
+    <div class="progress-bar">
+        <div id="fill" class="progress-fill"></div>
+    </div>
+    <p id="status" style="margin-top: 10px; color: #888;">Iniciando módulos do 5º ano...</p>
+</div>
+>
+
+<div class="container">
+    <div id="menu">
+        <h1>🚀 ESTUDA-MITO</h1>
+        <div id="placar">Pontos: 0</div>
+        <p>Escolha o seu desafio:</p>
+        <button class="btn" onclick="iniciar('mat')">🔢 MATEMÁTICA</button>
+        <button class="btn" onclick="iniciar('bio')">🧬 CIÊNCIAS / BIO</button>
+        <button class="btn" onclick="iniciar('port')">📚 PORTUGUÊS</button>
+        <button class="btn" onclick="iniciar('histGeo')">🌎 HISTÓRIA / GEO</button>
+    </div>
+
+    <div id="jogo" class="hidden">
+        <h2 id="materia-titulo" style="color: #00ff00;"></h2>
+        <p id="pergunta-texto" style="font-size: 20px; min-height: 60px;"></p>
+        <div id="opcoes"></div>
+        <button class="voltar" onclick="voltar()">← Menu Principal</button>
+    </div>
+</div>
+
+<script>
+let pontos = 0;
+let materiaAtual = "";
+let perguntaIndice = 0;
+
+const perguntas = {
+    mat: [
+        { p: "Quanto é 0,5 + 0,25?", r: ["0,70", "0,75", "1,0"], c: "0,75" },
+        { p: "Um polígono de 5 lados é um...", r: ["Hexágono", "Pentágono", "Quadrado"], c: "Pentágono" },
+        { p: "O que é o Perímetro?", r: ["Área total", "Soma dos lados", "Metade da figura"], c: "Soma dos lados" },
+        { p: "Quanto é 3/4 de 100?", r: ["25", "75", "50"], c: "75" }
+    ],
+    bio: [
+        { p: "Qual sistema bombeia o sangue?", r: ["Digestivo", "Circulatório", "Nervoso"], c: "Circulatório" },
+        { p: "O movimento da Terra que gera as estações do ano é:", r: ["Rotação", "Translação", "Magnetismo"], c: "Translação" },
+        { p: "Qual destes é um decompositor?", r: ["Leão", "Fungo", "Planta"], c: "Fungo" },
+        { p: "A bússola aponta sempre para o...", r: ["Sul", "Leste", "Norte"], c: "Norte" }
+    ],
+    port: [
+        { p: "Palavra com sílaba tônica na última posição:", r: ["Oxítona", "Paroxítona", "Proparoxítona"], c: "Oxítona" },
+        { p: "Qual o substantivo composto?", r: ["Cachorro", "Guarda-chuva", "Casa"], c: "Guarda-chuva" },
+        { p: "O que é uma resenha crítica?", r: ["Um poema", "Um texto de opinião", "Uma piada"], c: "Um texto de opinião" }
+    ],
+    histGeo: [
+        { p: "Em que ano foi feita a Constituição atual do Brasil?", r: ["1500", "1888", "1988"], c: "1988" },
+        { p: "Quem faz os mapas?", r: ["Fotógrafos", "Cartógrafos", "Geólogos"], c: "Cartógrafos" },
+        { p: "A imigração japonesa veio para o Brasil trabalhar em:", r: ["Fábricas", "Agricultura", "Escolas"], c: "Agricultura" }
+    ]
+};
+
+function iniciar(m) {
+    materiaAtual = m;
+    perguntaIndice = 0;
+    document.getElementById('menu').classList.add('hidden');
+    document.getElementById('jogo').classList.remove('hidden');
+    document.getElementById('materia-titulo').innerText = document.querySelector(`button[onclick="iniciar('${m}')"]`).innerText;
+    proximaPergunta();
+}
+
+function proximaPergunta() {
+    let lista = perguntas[materiaAtual];
+    if (perguntaIndice >= lista.length) {
+        alert("AULA TERMINADA! Você é o mito da sala!");
+        voltar();
+        return;
+    }
+    
+    let atual = lista[perguntaIndice];
+    document.getElementById('pergunta-texto').innerText = atual.p;
+    let botoes = "";
+    atual.r.forEach(opt => {
+        botoes += `<button class="btn" onclick="checar('${opt}')">${opt}</button>`;
+    });
+    document.getElementById('opcoes').innerHTML = botoes;
+}
+
+function checar(escolha) {
+    let certa = perguntas[materiaAtual][perguntaIndice].c;
+    if (escolha === certa) {
+        pontos += 10;
+        alert("✅ ACERTOU!");
+    } else {
+        alert("❌ ERROU! A resposta certa era: " + certa);
+    }
+    document.getElementById('placar').innerText = "Pontos: " + pontos;
+    perguntaIndice++;
+    proximaPergunta();
+}
+
+function voltar() {
+    document.getElementById('menu').classList.remove('hidden');
+    document.getElementById('jogo').classList.add('hidden');
+}
+</script>
+</body<div id="aviso-dev" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 9999; display: flex; justify-content: center; align-items: center;">
+    <div style="background: #222; padding: 30px; border: 2px solid #ffff00; border-radius: 20px; text-align: center; max-width: 80%;">
+        <h2 style="color: #ffff00;">⚠️ AVISO IMPORTANTE</h2>
+        <p style="color: white; font-size: 18px;">O aplicativo <strong>Estuda-Mito</strong> ainda está em desenvolvimento.</p>
+        <p style="color: #ccc;">Alguns recursos e perguntas ainda estão sendo adicionados pela nossa equipe (o Mito).</p>
+        <button class="btn" onclick="fecharAviso()" style="width: auto; padding: 10px 40px; background: #ffff00; color: black; border: none;">entendido!</button>
+    </div>
+</div>
+
+<script>
+    function fecharAviso() {
+        document.getElementById('aviso-dev').style.display = 'none';
+    }
+</script// Função para simular o carregamento
+function carregarApp() {
+    let barra = document.getElementById('fill');
+    let status = document.getElementById('status');
+    let width = 0;
+    
+    let intervalo = setInterval(() =
+>
+</html>
